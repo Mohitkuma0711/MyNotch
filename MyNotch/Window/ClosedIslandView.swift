@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// What the closed island shows in its side wings.
+/// What the closed island shows in its side wings, highest priority first.
 enum ClosedActivity: Equatable {
     case none
+    case nowPlaying
 
     var wingWidth: CGFloat {
         switch self {
         case .none: 0
+        case .nowPlaying: 34
         }
     }
 }
@@ -15,8 +17,13 @@ enum ClosedActivity: Equatable {
 struct ClosedIslandView: View {
     let model: IslandModel
     let namespace: Namespace.ID
+    @Environment(AppSettings.self) private var settings
+    @Environment(NowPlayingService.self) private var player
 
-    private var activity: ClosedActivity { .none }
+    private var activity: ClosedActivity {
+        if settings.showMusicWhenClosed, player.isPlaying, player.hasTrack { return .nowPlaying }
+        return .none
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -41,12 +48,14 @@ struct ClosedIslandView: View {
     @ViewBuilder private var leading: some View {
         switch activity {
         case .none: EmptyView()
+        case .nowPlaying: NowPlayingWings.Leading(namespace: namespace)
         }
     }
 
     @ViewBuilder private var trailing: some View {
         switch activity {
         case .none: EmptyView()
+        case .nowPlaying: NowPlayingWings.Trailing(namespace: namespace)
         }
     }
 }

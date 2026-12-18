@@ -5,20 +5,27 @@ import SwiftUI
 final class AppServices {
     let settings: AppSettings
     let screens = ScreenManager()
+    let nowPlaying = NowPlayingService()
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
         self.settings = settings
     }
 
-    func start() {}
+    func start() {
+        nowPlaying.start()
+    }
 
-    func stop() {}
+    func stop() {
+        nowPlaying.stop()
+    }
 }
 
 extension View {
     @MainActor
     func injectServices(_ services: AppServices) -> some View {
-        self.environment(services.settings)
+        self
+            .environment(services.settings)
+            .environment(services.nowPlaying)
     }
 }

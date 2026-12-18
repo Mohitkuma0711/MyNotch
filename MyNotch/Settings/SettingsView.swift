@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(NowPlayingService.self) private var player
 
     var body: some View {
         @Bindable var settings = settings
@@ -20,6 +21,10 @@ struct SettingsView: View {
                     Text(settings.hoverDelay, format: .number.precision(.fractionLength(2))).monospacedDigit().frame(width: 36)
                 }
                 Toggle("Haptic feedback", isOn: $settings.hapticsEnabled)
+            }
+            Section("Now Playing") {
+                Toggle("Show artwork and meter while closed", isOn: $settings.showMusicWhenClosed)
+                LabeledContent("Source", value: player.backend.rawValue)
             }
         }
         .formStyle(.grouped)

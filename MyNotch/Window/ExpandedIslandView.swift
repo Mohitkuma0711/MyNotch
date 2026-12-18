@@ -76,7 +76,7 @@ struct ExpandedIslandView: View {
     @ViewBuilder private var content: some View {
         switch currentTab {
         case .home:
-            TabPlaceholder(title: "Home", symbol: IslandTab.home.symbol, message: Date.now.formatted(date: .complete, time: .omitted))
+            HomeTabView(namespace: namespace)
         case .tray, .calendar, .clipboard, .focus:
             TabPlaceholder(title: currentTab.title, symbol: currentTab.symbol, message: "Coming soon")
         }
