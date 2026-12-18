@@ -7,6 +7,7 @@ final class AppServices {
     let screens = ScreenManager()
     let nowPlaying = NowPlayingService()
     let tray: TrayStore
+    let calendar = CalendarService()
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
@@ -17,11 +18,13 @@ final class AppServices {
     func start() {
         nowPlaying.start()
         tray.start()
+        calendar.start()
     }
 
     func stop() {
         nowPlaying.stop()
         tray.stop()
+        calendar.stop()
     }
 }
 
@@ -32,5 +35,6 @@ extension View {
             .environment(services.settings)
             .environment(services.nowPlaying)
             .environment(services.tray)
+            .environment(services.calendar)
     }
 }
