@@ -249,3 +249,31 @@ Application Support and blocks until the user taps Approve or Deny. The hook JSO
 5. **Dependencies (SPM):** keep them minimal. `swift-collections` maybe, and possibly `KeyboardShortcuts` later. Write our own
    persistence (`@AppStorage` + Codable JSON in Application Support) and use `SMAppService` directly. No GPL code.
 6. **Folders:** `/App`, `/Window`, `/Features/<Feature>`, `/Services`, `/Settings`, `/Resources`.
+
+---
+
+## 8. Final architecture (as built)
+
+Phase 1B (NotchNook analysis) was **skipped**: NotchNook wasn't installed and the REA tools weren't connected.
+The design below is based on Phase 1A only.
+
+```
+MyNotch/
+  App/        Main (also the `--claude-hook` CLI entry), AppDelegate (menu bar item), AppServices (service container + env injection)
+  Window/     NotchPanel, IslandModel (closed/peek/open + holds), IslandShape, IslandInteraction (hover/click/drag rules),
+              NotchWindowController (one per display), NotchCoordinator (display/placement changes), Root/Closed/Expanded views
+  Services/   AppSettings, ScreenManager (UUID-keyed DisplayInfo), PointerMonitor, AppleScriptRunner, Support (paths, JSON, haptics)
+  Features/   NowPlaying, Tray, Calendar, LiveActivities, Clipboard, Focus, Approvals, Home
+  Settings/   SettingsWindowController, SettingsView, LaunchAtLogin
+Vendor/MediaRemoteAdapter   (BSD-3, copied into Contents/Resources by a build phase)
+```
+
+Key decisions:
+- **Hover via geometry, not tracking areas.** One app-wide set of global and local mouse monitors. Each island compares
+  `NSEvent.mouseLocation` with its own closed or open rect in screen coordinates, so hover works the same everywhere.
+- **Holds.** Reasons like `drag`, `share` and `approval` keep the island open. Releasing the last hold re-checks the pointer position.
+- **Closed-state priority:** Claude Code approval > transient live event > quick timer > Pomodoro > Now Playing.
+- **No sandbox.** The app needs the Perl child process, a Unix socket, AppleScript, and `~/.claude/settings.json`. Hardened runtime stays on.
+- **Claude Code approvals:** the app binary is its own hook (`--claude-hook`). It sends one JSON line to
+  `~/Library/Application Support/MyNotch/claude.sock` and receives one decision line back. A missing app, timeout or
+  "Ask in Terminal" produces empty output, so Claude Code shows its normal prompt.
