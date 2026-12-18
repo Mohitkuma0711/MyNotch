@@ -46,6 +46,11 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section("Focus") {
+                Stepper("Focus: \(settings.focusMinutes) min", value: $settings.focusMinutes, in: 5...90, step: 5)
+                Stepper("Short break: \(settings.shortBreakMinutes) min", value: $settings.shortBreakMinutes, in: 1...30)
+                Stepper("Long break: \(settings.longBreakMinutes) min", value: $settings.longBreakMinutes, in: 5...60, step: 5)
+            }
             Section("Now Playing") {
                 Toggle("Show artwork and meter while closed", isOn: $settings.showMusicWhenClosed)
                 LabeledContent("Source", value: player.backend.rawValue)

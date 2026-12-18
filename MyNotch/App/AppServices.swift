@@ -13,6 +13,7 @@ final class AppServices {
     let timer: TimerService
     let headphones: HeadphoneMonitor
     let clipboard: ClipboardService
+    let focus: FocusService
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
@@ -22,6 +23,7 @@ final class AppServices {
         timer = TimerService(activities: activities)
         headphones = HeadphoneMonitor(activities: activities)
         clipboard = ClipboardService(settings: settings)
+        focus = FocusService(settings: settings, activities: activities)
     }
 
     func start() {
@@ -63,5 +65,6 @@ extension View {
             .environment(services.power)
             .environment(services.timer)
             .environment(services.clipboard)
+            .environment(services.focus)
     }
 }

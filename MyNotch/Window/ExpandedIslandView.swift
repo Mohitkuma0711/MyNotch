@@ -84,7 +84,7 @@ struct ExpandedIslandView: View {
         case .clipboard:
             ClipboardTabView()
         case .focus:
-            TabPlaceholder(title: currentTab.title, symbol: currentTab.symbol, message: "Coming soon")
+            FocusTabView()
         }
     }
 }
