@@ -34,7 +34,7 @@ final class IslandInteraction {
     }
 
     private var openRect: CGRect {
-        model.screenRect(for: IslandModel.openSize).insetBy(dx: -6, dy: -6)
+        model.screenRect(for: model.expandedSize).insetBy(dx: -6, dy: -6)
     }
 
     // MARK: Events

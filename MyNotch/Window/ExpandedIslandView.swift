@@ -6,6 +6,7 @@ struct ExpandedIslandView: View {
     let namespace: Namespace.ID
     @Environment(AppSettings.self) private var settings
     @Environment(ApprovalCenter.self) private var approvals
+    @Environment(MirrorService.self) private var mirror
     @Namespace private var tabNamespace
 
     private var currentTab: IslandTab {
@@ -21,6 +22,16 @@ struct ExpandedIslandView: View {
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 12)
+        .onAppear { model.wantsTall = mirrorIsShowing }
+        .onChange(of: mirrorIsShowing) { _, tall in
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) { model.wantsTall = tall }
+        }
+        .onDisappear { model.wantsTall = false }
+    }
+
+    /// The camera mirror gets a taller island with a square preview.
+    private var mirrorIsShowing: Bool {
+        approvals.current == nil && currentTab == .mirror && (mirror.state == .running || mirror.state == .starting)
     }
 
     private var header: some View {

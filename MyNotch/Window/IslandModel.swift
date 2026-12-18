@@ -9,8 +9,10 @@ final class IslandModel {
     }
 
     static let openSize = CGSize(width: 640, height: 190)
-    /// The window never resizes; it leaves room for the open island, spring overshoot and shadow.
-    static let windowSize = CGSize(width: 760, height: 250)
+    /// Taller open island used while the camera mirror is on (square preview).
+    static let tallOpenSize = CGSize(width: 640, height: 420)
+    /// The window never resizes; it leaves room for the largest island, spring overshoot and shadow.
+    static let windowSize = CGSize(width: 760, height: 480)
     static let closedShoulder: CGFloat = 6
     static let openShoulder: CGFloat = 14
 
@@ -20,6 +22,8 @@ final class IslandModel {
     /// Width of each side "wing" of the closed island, driven by live activities.
     var closedWingWidth: CGFloat = 0
     var dropTargeted = false
+    /// Set while content (the mirror) wants the taller island.
+    var wantsTall = false
     private(set) var holds: Set<String> = []
 
     @ObservationIgnored var onStateChange: (() -> Void)?
@@ -50,9 +54,11 @@ final class IslandModel {
         switch phase {
         case .closed: closedSize
         case .peek: CGSize(width: closedSize.width + 16, height: notchHeight + 6)
-        case .open: Self.openSize
+        case .open: expandedSize
         }
     }
+
+    var expandedSize: CGSize { wantsTall ? Self.tallOpenSize : Self.openSize }
 
     /// Rect of an island of `size` in global screen coordinates (origin bottom-left).
     func screenRect(for size: CGSize) -> CGRect {

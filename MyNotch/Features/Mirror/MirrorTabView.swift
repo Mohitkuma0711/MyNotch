@@ -6,14 +6,17 @@ struct MirrorTabView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(.white.opacity(0.06))
+            if mirror.state != .running && mirror.state != .starting {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(.white.opacity(0.06))
+            }
 
             switch mirror.state {
             case .running, .starting:
                 CameraPreview(session: mirror.session)
                     .scaleEffect(x: -1, y: 1) // mirror image
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .aspectRatio(1, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(alignment: .topTrailing) {
                         Button {
                             mirror.stop()
@@ -33,6 +36,7 @@ struct MirrorTabView: View {
                             ProgressView().controlSize(.small)
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             case .idle:
                 Button {
