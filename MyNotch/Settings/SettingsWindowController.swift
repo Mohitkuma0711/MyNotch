@@ -16,7 +16,7 @@ final class SettingsWindowController {
             window.title = "MyNotch Settings"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
-            window.setContentSize(NSSize(width: 520, height: 460))
+            window.setContentSize(NSSize(width: 560, height: 500))
             window.center()
             self.window = window
         }
