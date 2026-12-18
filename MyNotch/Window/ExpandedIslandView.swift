@@ -77,7 +77,9 @@ struct ExpandedIslandView: View {
         switch currentTab {
         case .home:
             HomeTabView(namespace: namespace)
-        case .tray, .calendar, .clipboard, .focus:
+        case .tray:
+            TrayTabView(model: model)
+        case .calendar, .clipboard, .focus:
             TabPlaceholder(title: currentTab.title, symbol: currentTab.symbol, message: "Coming soon")
         }
     }

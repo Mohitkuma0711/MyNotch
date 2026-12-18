@@ -5,6 +5,7 @@ import SwiftUI
 struct IslandRootView: View {
     @Bindable var model: IslandModel
     @Environment(AppSettings.self) private var settings
+    @Environment(TrayStore.self) private var tray
     @Namespace private var namespace
 
     var body: some View {
@@ -39,7 +40,17 @@ struct IslandRootView: View {
         .frame(width: size.width, height: size.height, alignment: .top)
         .clipShape(shape)
         .contentShape(shape)
+        .overlay {
+            shape
+                .stroke(Color.accentColor.opacity(model.dropTargeted ? 0.9 : 0), lineWidth: 2)
+                .animation(.easeOut(duration: 0.15), value: model.dropTargeted)
+        }
         .shadow(color: .black.opacity(model.isOpen ? 0.55 : 0), radius: 18, y: 8)
+        .onDrop(of: [.fileURL], isTargeted: $model.dropTargeted) { providers in
+            tray.add(providers: providers)
+            model.open(tab: .tray)
+            return true
+        }
         .contextMenu {
             Button("Settings…") { SettingsWindowController.shared.show() }
             Button("Quit MyNotch") { NSApp.terminate(nil) }

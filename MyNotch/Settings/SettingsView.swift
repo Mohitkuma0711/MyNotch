@@ -22,6 +22,17 @@ struct SettingsView: View {
                 }
                 Toggle("Haptic feedback", isOn: $settings.hapticsEnabled)
             }
+            Section("File Tray") {
+                Picker("Keep files", selection: $settings.trayRetentionHours) {
+                    Text("1 hour").tag(1.0)
+                    Text("1 day").tag(24.0)
+                    Text("3 days").tag(72.0)
+                    Text("1 week").tag(168.0)
+                    Text("Until cleared").tag(0.0)
+                }
+                LabeledContent("Storage", value: TrayStore.storage.path)
+                    .textSelection(.enabled)
+            }
             Section("Now Playing") {
                 Toggle("Show artwork and meter while closed", isOn: $settings.showMusicWhenClosed)
                 LabeledContent("Source", value: player.backend.rawValue)
