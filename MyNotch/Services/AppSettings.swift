@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 enum IslandTab: String, CaseIterable, Codable, Identifiable {
-    case home, tray, calendar, clipboard, focus
+    case home, tray, calendar, clipboard, focus, mirror
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum IslandTab: String, CaseIterable, Codable, Identifiable {
         case .calendar: "Calendar"
         case .clipboard: "Clipboard"
         case .focus: "Focus"
+        case .mirror: "Mirror"
         }
     }
 
@@ -23,6 +24,7 @@ enum IslandTab: String, CaseIterable, Codable, Identifiable {
         case .calendar: "calendar"
         case .clipboard: "doc.on.clipboard.fill"
         case .focus: "timer"
+        case .mirror: "person.crop.square"
         }
     }
 }
@@ -97,7 +99,16 @@ final class AppSettings {
         hapticsEnabled = d.bool(forKey: "hapticsEnabled")
         style = IslandStyle(rawValue: d.string(forKey: "style") ?? "") ?? .black
         placement = DisplayPlacement(rawValue: d.string(forKey: "placement") ?? "") ?? .builtIn
-        let tabs = (d.stringArray(forKey: "enabledTabs") ?? []).compactMap(IslandTab.init(rawValue:))
+        var tabs = (d.stringArray(forKey: "enabledTabs") ?? []).compactMap(IslandTab.init(rawValue:))
+        // Tabs added in newer versions start enabled for existing users.
+        let known = Set((d.stringArray(forKey: "knownTabs") ?? IslandTab.allCases.map(\.rawValue)).compactMap(IslandTab.init(rawValue:)))
+        if d.stringArray(forKey: "knownTabs") == nil, d.object(forKey: "enabledTabs") != nil {
+            // First run of a version that tracks known tabs: everything except Mirror existed before.
+            tabs += IslandTab.allCases.filter { $0 == .mirror && !tabs.contains($0) }
+        } else {
+            tabs += IslandTab.allCases.filter { !known.contains($0) && !tabs.contains($0) }
+        }
+        d.set(IslandTab.allCases.map(\.rawValue), forKey: "knownTabs")
         enabledTabs = tabs.isEmpty ? [.home] : tabs
         showMusicWhenClosed = d.bool(forKey: "showMusicWhenClosed")
         trayRetentionHours = d.double(forKey: "trayRetentionHours")

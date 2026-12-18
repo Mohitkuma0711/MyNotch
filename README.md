@@ -1,7 +1,7 @@
 # MyNotch
 
 A native macOS menu-bar app that turns the MacBook notch into an interactive island: Now Playing, a file
-tray with AirDrop, calendar with one-click Join, live activities, clipboard history, Pomodoro and to-dos, and
+tray with AirDrop, calendar with one-click Join, live activities, clipboard history, Pomodoro and to-dos, a camera mirror, and
 **Claude Code permission approvals right in the notch**.
 
 Written from scratch in Swift/SwiftUI + AppKit. It has an original design and is not affiliated with any commercial notch app.
@@ -43,6 +43,7 @@ MyNotch asks only when a feature needs it:
 | Calendar | Calendars (full access) | When you click *Allow Calendar Access* in the Calendar tab or Settings |
 | Now Playing fallback | Automation → Music / Spotify | First time the fallback talks to a running player |
 | AirPods / headphone alerts | Bluetooth | Only after you enable it in Settings → Features |
+| Mirror | Camera | First time you click *Show Mirror* |
 | Clipboard history | On newer macOS versions, possibly *Paste from other apps* | If macOS asks, allow it in System Settings → Privacy & Security |
 | Claude Code approvals | None (local Unix socket, mode 0600) | — |
 
@@ -65,7 +66,9 @@ Hover, click and drag detection use mouse event monitors, which need **no** Acce
 6. **Clipboard.** Copy some text, a link, a screenshot and a file. Open the Clipboard tab, search, and click a row to copy it back.
 7. **Focus.** Focus tab: start a Pomodoro (the closed island shows the countdown) and add to-dos (click the field, type, press Return).
    Data lives in `~/Library/Application Support/MyNotch/focus.json`.
-8. **Claude Code approvals.** Settings → Claude Code → **Install Hook**. This adds a `PermissionRequest` hook to
+8. **Mirror.** Open the Mirror tab → *Show Mirror*. A mirrored camera preview appears (allow Camera the first time).
+   The camera light goes off as soon as the island closes, you switch tabs, or you click ✕.
+9. **Claude Code approvals.** Settings → Claude Code → **Install Hook**. This adds a `PermissionRequest` hook to
    `~/.claude/settings.json` and writes a backup first. Restart Claude Code and ask it to do something that needs permission.
    The island opens with **Approve / Deny / Ask in Terminal**. If MyNotch isn't running, Claude Code shows its usual prompt.
    Manual test without Claude Code:
@@ -74,7 +77,7 @@ Hover, click and drag detection use mouse event monitors, which need **no** Acce
      | /Applications/MyNotch.app/Contents/MacOS/MyNotch --claude-hook
    ```
    Click Approve in the notch. The command prints Claude Code's decision JSON.
-9. **Settings.** Menu bar icon → Settings…, or right-click the island. Options: launch at login (`SMAppService`), tabs, black or glass,
+10. **Settings.** Menu bar icon → Settings…, or right-click the island. Options: launch at login (`SMAppService`), tabs, black or glass,
    hover and close delays.
 
 ## How it works (short)

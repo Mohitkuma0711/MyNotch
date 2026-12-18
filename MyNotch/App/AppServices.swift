@@ -15,6 +15,7 @@ final class AppServices {
     let clipboard: ClipboardService
     let focus: FocusService
     let approvals: ApprovalCenter
+    let mirror = MirrorService()
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
@@ -58,6 +59,7 @@ final class AppServices {
         headphones.stop()
         clipboard.stop()
         approvals.stop()
+        mirror.stop()
     }
 
     /// Start/stop services that are opt-in because they trigger permission prompts.
@@ -80,5 +82,6 @@ extension View {
             .environment(services.clipboard)
             .environment(services.focus)
             .environment(services.approvals)
+            .environment(services.mirror)
     }
 }

@@ -94,6 +94,8 @@ struct ExpandedIslandView: View {
             ClipboardTabView()
         case .focus:
             FocusTabView()
+        case .mirror:
+            MirrorTabView()
         }
     }
 }
