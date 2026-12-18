@@ -59,6 +59,7 @@ final class AppSettings {
     var closeDelay: Double { didSet { defaults.set(closeDelay, forKey: "closeDelay") } }
     var openOnHover: Bool { didSet { defaults.set(openOnHover, forKey: "openOnHover") } }
     var hapticsEnabled: Bool { didSet { defaults.set(hapticsEnabled, forKey: "hapticsEnabled") } }
+    var showInDock: Bool { didSet { defaults.set(showInDock, forKey: "showInDock") } }
     var style: IslandStyle { didSet { defaults.set(style.rawValue, forKey: "style") } }
     var placement: DisplayPlacement { didSet { defaults.set(placement.rawValue, forKey: "placement") } }
     var enabledTabs: [IslandTab] { didSet { defaults.set(enabledTabs.map(\.rawValue), forKey: "enabledTabs") } }
@@ -80,6 +81,7 @@ final class AppSettings {
             "closeDelay": 0.3,
             "openOnHover": true,
             "hapticsEnabled": true,
+            "showInDock": true,
             "style": IslandStyle.black.rawValue,
             "placement": DisplayPlacement.builtIn.rawValue,
             "enabledTabs": IslandTab.allCases.map(\.rawValue),
@@ -97,6 +99,7 @@ final class AppSettings {
         closeDelay = d.double(forKey: "closeDelay")
         openOnHover = d.bool(forKey: "openOnHover")
         hapticsEnabled = d.bool(forKey: "hapticsEnabled")
+        showInDock = d.bool(forKey: "showInDock")
         style = IslandStyle(rawValue: d.string(forKey: "style") ?? "") ?? .black
         placement = DisplayPlacement(rawValue: d.string(forKey: "placement") ?? "") ?? .builtIn
         var tabs = (d.stringArray(forKey: "enabledTabs") ?? []).compactMap(IslandTab.init(rawValue:))

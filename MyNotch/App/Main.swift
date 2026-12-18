@@ -11,7 +11,8 @@ enum MyNotchMain {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        app.setActivationPolicy(.accessory)
+        // A regular app (Dock, ⌘-Tab, Force Quit) unless the user chose menu-bar-only.
+        app.setActivationPolicy(AppSettings.shared.showInDock ? .regular : .accessory)
         withExtendedLifetime(delegate) {
             app.run()
         }

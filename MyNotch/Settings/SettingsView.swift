@@ -30,6 +30,11 @@ private struct GeneralSettings: View {
         Form {
             Section {
                 Toggle("Launch at login", isOn: Binding(get: { login.isEnabled }, set: { login.set($0) }))
+                Toggle("Show in Dock", isOn: $settings.showInDock)
+                if !settings.showInDock {
+                    Text("Menu-bar-only: MyNotch won't appear in the Dock, ⌘-Tab or Force Quit. Quit it from the menu bar icon.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if login.needsApproval {
                     HStack {
                         Text("Allow MyNotch in Login Items to finish.")

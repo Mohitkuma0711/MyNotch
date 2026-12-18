@@ -7,7 +7,7 @@ tray with AirDrop, calendar with one-click Join, live activities, clipboard hist
 Written from scratch in Swift/SwiftUI + AppKit. It has an original design and is not affiliated with any commercial notch app.
 
 - macOS 14+, Apple silicon and Intel (universal build)
-- Menu-bar only (`LSUIElement`), no Dock icon
+- A regular app with its own icon. It shows in the Dock, ⌘-Tab and Force Quit (⌥⌘⎋). Turn off *Show in Dock* in Settings for menu-bar-only
 - No third-party Swift packages
 
 ## Build & run
