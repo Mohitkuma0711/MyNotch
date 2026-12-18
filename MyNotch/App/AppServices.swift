@@ -14,6 +14,7 @@ final class AppServices {
     let headphones: HeadphoneMonitor
     let clipboard: ClipboardService
     let focus: FocusService
+    let approvals: ApprovalCenter
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
@@ -24,6 +25,7 @@ final class AppServices {
         headphones = HeadphoneMonitor(activities: activities)
         clipboard = ClipboardService(settings: settings)
         focus = FocusService(settings: settings, activities: activities)
+        approvals = ApprovalCenter(settings: settings)
     }
 
     func start() {
@@ -32,6 +34,16 @@ final class AppServices {
         calendar.start()
         power.start()
         clipboard.start()
+        approvals.onActiveChange = { [weak self] active in
+            guard let model = self?.coordinator?.primaryModel else { return }
+            if active {
+                model.hold("approval")
+                model.open()
+            } else {
+                model.release("approval")
+            }
+        }
+        approvals.start()
         syncOptionalMonitors()
         observeChanges({ [weak self] in _ = self?.settings.headphoneActivities }) { [weak self] in
             self?.syncOptionalMonitors()
@@ -45,6 +57,7 @@ final class AppServices {
         power.stop()
         headphones.stop()
         clipboard.stop()
+        approvals.stop()
     }
 
     /// Start/stop services that are opt-in because they trigger permission prompts.
@@ -66,5 +79,6 @@ extension View {
             .environment(services.timer)
             .environment(services.clipboard)
             .environment(services.focus)
+            .environment(services.approvals)
     }
 }

@@ -5,6 +5,7 @@ struct ExpandedIslandView: View {
     @Bindable var model: IslandModel
     let namespace: Namespace.ID
     @Environment(AppSettings.self) private var settings
+    @Environment(ApprovalCenter.self) private var approvals
     @Namespace private var tabNamespace
 
     private var currentTab: IslandTab {
@@ -74,6 +75,14 @@ struct ExpandedIslandView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if let request = approvals.current {
+            ApprovalCardView(request: request)
+        } else {
+            tabContent
+        }
+    }
+
+    @ViewBuilder private var tabContent: some View {
         switch currentTab {
         case .home:
             HomeTabView(namespace: namespace)
