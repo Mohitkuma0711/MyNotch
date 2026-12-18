@@ -31,6 +31,8 @@ struct HomeSidebar: View {
             }
             NextEventCard()
             Spacer(minLength: 0)
+            BatteryRow()
+            QuickTimerRow()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }

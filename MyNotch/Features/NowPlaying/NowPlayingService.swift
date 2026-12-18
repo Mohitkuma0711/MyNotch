@@ -48,8 +48,10 @@ final class NowPlayingService {
     // MARK: Lifecycle
 
     func start() {
-        // Debug escape hatch: force the AppleScript fallback.
-        let adapterDisabled = ProcessInfo.processInfo.environment["MYNOTCH_DISABLE_MEDIAREMOTE"] != nil
+        // Debug escape hatches: force the AppleScript fallback, or skip Now Playing entirely.
+        let environment = ProcessInfo.processInfo.environment
+        if environment["MYNOTCH_DISABLE_NOW_PLAYING"] != nil { return }
+        let adapterDisabled = environment["MYNOTCH_DISABLE_MEDIAREMOTE"] != nil
         Task {
             if !adapterDisabled, await MediaRemoteAdapterSource.checkSupported() {
                 startAdapter()

@@ -8,23 +8,42 @@ final class AppServices {
     let nowPlaying = NowPlayingService()
     let tray: TrayStore
     let calendar = CalendarService()
+    let activities = ActivityCenter()
+    let power: PowerService
+    let timer: TimerService
+    let headphones: HeadphoneMonitor
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
         self.settings = settings
         tray = TrayStore(settings: settings)
+        power = PowerService(activities: activities, settings: settings)
+        timer = TimerService(activities: activities)
+        headphones = HeadphoneMonitor(activities: activities)
     }
 
     func start() {
         nowPlaying.start()
         tray.start()
         calendar.start()
+        power.start()
+        syncOptionalMonitors()
+        observeChanges({ [weak self] in _ = self?.settings.headphoneActivities }) { [weak self] in
+            self?.syncOptionalMonitors()
+        }
     }
 
     func stop() {
         nowPlaying.stop()
         tray.stop()
         calendar.stop()
+        power.stop()
+        headphones.stop()
+    }
+
+    /// Start/stop services that are opt-in because they trigger permission prompts.
+    private func syncOptionalMonitors() {
+        if settings.headphoneActivities { headphones.start() } else { headphones.stop() }
     }
 }
 
@@ -36,5 +55,8 @@ extension View {
             .environment(services.nowPlaying)
             .environment(services.tray)
             .environment(services.calendar)
+            .environment(services.activities)
+            .environment(services.power)
+            .environment(services.timer)
     }
 }

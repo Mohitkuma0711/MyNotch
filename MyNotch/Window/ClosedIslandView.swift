@@ -3,11 +3,15 @@ import SwiftUI
 /// What the closed island shows in its side wings, highest priority first.
 enum ClosedActivity: Equatable {
     case none
+    case live(LiveEvent)
+    case countdown
     case nowPlaying
 
     var wingWidth: CGFloat {
         switch self {
         case .none: 0
+        case .live: 46
+        case .countdown: 50
         case .nowPlaying: 34
         }
     }
@@ -19,8 +23,12 @@ struct ClosedIslandView: View {
     let namespace: Namespace.ID
     @Environment(AppSettings.self) private var settings
     @Environment(NowPlayingService.self) private var player
+    @Environment(ActivityCenter.self) private var activities
+    @Environment(TimerService.self) private var timer
 
     private var activity: ClosedActivity {
+        if let event = activities.current { return .live(event) }
+        if timer.isActive { return .countdown }
         if settings.showMusicWhenClosed, player.isPlaying, player.hasTrack { return .nowPlaying }
         return .none
     }
@@ -48,6 +56,8 @@ struct ClosedIslandView: View {
     @ViewBuilder private var leading: some View {
         switch activity {
         case .none: EmptyView()
+        case .live(let event): LiveEventWings.Leading(event: event)
+        case .countdown: CountdownWings.Leading(symbol: "timer", tint: .orange)
         case .nowPlaying: NowPlayingWings.Leading(namespace: namespace)
         }
     }
@@ -55,6 +65,8 @@ struct ClosedIslandView: View {
     @ViewBuilder private var trailing: some View {
         switch activity {
         case .none: EmptyView()
+        case .live(let event): LiveEventWings.Trailing(event: event)
+        case .countdown: CountdownWings.Trailing(remaining: { timer.remaining() }, tint: .orange)
         case .nowPlaying: NowPlayingWings.Trailing(namespace: namespace)
         }
     }

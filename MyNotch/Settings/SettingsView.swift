@@ -33,6 +33,13 @@ struct SettingsView: View {
                 LabeledContent("Storage", value: TrayStore.storage.path)
                     .textSelection(.enabled)
             }
+            Section("Live Activities") {
+                Toggle("Charging and low-battery alerts", isOn: $settings.batteryActivities)
+                Toggle("AirPods / headphones connect alerts", isOn: $settings.headphoneActivities)
+                Text("Headphone alerts ask for Bluetooth permission the first time.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Now Playing") {
                 Toggle("Show artwork and meter while closed", isOn: $settings.showMusicWhenClosed)
                 LabeledContent("Source", value: player.backend.rawValue)
