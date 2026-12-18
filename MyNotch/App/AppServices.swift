@@ -12,6 +12,7 @@ final class AppServices {
     let power: PowerService
     let timer: TimerService
     let headphones: HeadphoneMonitor
+    let clipboard: ClipboardService
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
@@ -20,6 +21,7 @@ final class AppServices {
         power = PowerService(activities: activities, settings: settings)
         timer = TimerService(activities: activities)
         headphones = HeadphoneMonitor(activities: activities)
+        clipboard = ClipboardService(settings: settings)
     }
 
     func start() {
@@ -27,6 +29,7 @@ final class AppServices {
         tray.start()
         calendar.start()
         power.start()
+        clipboard.start()
         syncOptionalMonitors()
         observeChanges({ [weak self] in _ = self?.settings.headphoneActivities }) { [weak self] in
             self?.syncOptionalMonitors()
@@ -39,6 +42,7 @@ final class AppServices {
         calendar.stop()
         power.stop()
         headphones.stop()
+        clipboard.stop()
     }
 
     /// Start/stop services that are opt-in because they trigger permission prompts.
@@ -58,5 +62,6 @@ extension View {
             .environment(services.activities)
             .environment(services.power)
             .environment(services.timer)
+            .environment(services.clipboard)
     }
 }

@@ -40,6 +40,12 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section("Clipboard") {
+                Toggle("Keep clipboard history (last \(ClipboardService.limit))", isOn: $settings.clipboardEnabled)
+                Text("Passwords from apps that mark copies as concealed are never stored. History is saved in Application Support.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Now Playing") {
                 Toggle("Show artwork and meter while closed", isOn: $settings.showMusicWhenClosed)
                 LabeledContent("Source", value: player.backend.rawValue)
