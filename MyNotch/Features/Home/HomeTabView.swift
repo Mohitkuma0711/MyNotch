@@ -19,15 +19,19 @@ struct HomeTabView: View {
 struct HomeSidebar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TimelineView(.everyMinute) { context in
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(context.date.formatted(.dateTime.weekday(.wide)))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.orange)
-                    Text(context.date.formatted(.dateTime.day().month(.abbreviated)))
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.white)
+            HStack(alignment: .top) {
+                TimelineView(.everyMinute) { context in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(context.date.formatted(.dateTime.weekday(.wide)))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.orange)
+                        Text(context.date.formatted(.dateTime.day().month(.abbreviated)))
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(.white)
+                    }
                 }
+                Spacer(minLength: 4)
+                WeatherBadge()
             }
             NextEventCard()
             Spacer(minLength: 0)

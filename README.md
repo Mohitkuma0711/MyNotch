@@ -1,7 +1,7 @@
 # MyNotch
 
 A native macOS menu-bar app that turns the MacBook notch into an interactive island: Now Playing, a file
-tray with AirDrop, calendar with one-click Join, live activities, clipboard history, Pomodoro and to-dos, a camera mirror, and
+tray with AirDrop, calendar with one-click Join, an app & Shortcuts launcher, trackpad swipe gestures, live activities, clipboard history, Pomodoro and to-dos, a camera mirror, and
 **Claude Code permission approvals right in the notch**.
 
 Written from scratch in Swift/SwiftUI + AppKit. It has an original design and is not affiliated with any commercial notch app.
@@ -44,6 +44,8 @@ MyNotch asks only when a feature needs it:
 | Now Playing fallback | Automation → Music / Spotify | First time the fallback talks to a running player |
 | AirPods / headphone alerts | Bluetooth | Only after you enable it in Settings → Features |
 | Mirror | Camera | First time you click *Show Mirror* |
+| Weather | Location (or type a city instead) | First time Home loads with no city set |
+| Download progress | Downloads folder | When you turn it on in Settings → Features |
 | Clipboard history | On newer macOS versions, possibly *Paste from other apps* | If macOS asks, allow it in System Settings → Privacy & Security |
 | Claude Code approvals | None (local Unix socket, mode 0600) | — |
 
@@ -77,7 +79,27 @@ Hover, click and drag detection use mouse event monitors, which need **no** Acce
      | /Applications/MyNotch.app/Contents/MacOS/MyNotch --claude-hook
    ```
    Click Approve in the notch. The command prints Claude Code's decision JSON.
-10. **Settings.** Menu bar icon → Settings…, or right-click the island. Options: launch at login (`SMAppService`), tabs, black or glass,
+10. **Swipe gestures.** With two fingers on the trackpad, swipe down over the notch: it opens. Swipe up over the open
+   island's top bar (tabs row): it closes. While music plays, swipe left or right over the closed notch to skip tracks.
+   Turn this off in Settings → General → Gestures.
+11. **Launcher.** Open the Launcher tab. Click a tile to open the app, file, folder or website, or to run the Apple Shortcut.
+   Drag apps or files from Finder onto the tab to pin them, or click **+** for a file picker, a website, or your
+   Shortcuts. Right-click a tile to reorder, unpin or reveal it. Pins are kept in `~/Library/Application Support/MyNotch/launcher.json`.
+12. **Notes.** Notes tab: click the editor and type. The note list is on the left; right-click a note to copy or delete it. Saved in `notes.json`.
+13. **Prompter.** Paste a script with *Edit Script*, then press play. The text scrolls right under the camera. Use the tortoise and hare buttons for speed, and A−/A+ for text size. The island stays open while it plays.
+14. **Claude Usage.** Shows tokens for the current 5-hour window and when it resets, today's total by model, a 7-day chart, and recent sessions.
+   Read from `~/.claude/projects/*/*.jsonl`, so nothing leaves the Mac. Plan limits aren't in the logs, so they aren't shown.
+15. **Timers.** Home → tap 1m twice: two timers run and the closed island counts down the soonest. When one ends, an alarm chimes
+   until you press **Stop** or **Repeat**.
+16. **Volume and brightness.** Change either one: the closed island shows an icon and a level bar. macOS's own pop-up still appears too.
+17. **Downloads** (Settings → Features, opt-in). Download a file in Safari or Chrome: the notch shows progress, then "Done".
+18. **Weather and lyrics.** Home shows the temperature and today's high and low (allow Location, or type a city in Settings). While a song
+   plays, the line under the title follows the synced lyrics from LRCLIB when they're available.
+19. **Convert.** Right-click a tray file → *Convert to*. Images go to PNG, JPEG, HEIC, TIFF or PDF. PDFs go to PNG pages or text. Video goes to MP4, MOV or M4A.
+   Documents go to PDF, TXT, RTF, DOCX or HTML. The result appears in the tray.
+20. **Also new.** Shake a dragged file to pop the tray open. Press ⌃⌥N (Settings → General) to toggle the island. Hide it while an app is
+   full screen. Set the open island's width and height. Reorder tabs in Settings → Tabs.
+21. **Settings.** Menu bar icon → Settings…, or right-click the island. Options: launch at login (`SMAppService`), tabs, black or glass,
    hover and close delays.
 
 ## How it works (short)
@@ -104,5 +126,6 @@ notifications plus AppleScript.
 - [boring.notch](https://github.com/TheBoredTeam/boring.notch) (GPL-3.0) was **studied for techniques only**. No code was copied.
 - [NotchDrop](https://github.com/Lakr233/NotchDrop) (MIT): notch geometry and file-tray ideas.
 - [DynamicNotchKit](https://github.com/MrKai77/DynamicNotchKit) (MIT): notch shape and animation ideas.
+- Weather from [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Synced lyrics from [LRCLIB](https://lrclib.net).
 - [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD-3-Clause) by Jonas van den Berg and contributors
   is bundled unmodified in `Vendor/MediaRemoteAdapter` (license included).

@@ -6,8 +6,9 @@ struct LiveEvent: Equatable, Identifiable {
         case charging(percent: Int)
         case unplugged(percent: Int)
         case lowBattery(percent: Int)
-        case headphones(name: String, connected: Bool)
+        case headphones(name: String, connected: Bool, battery: Int?)
         case timerDone(title: String)
+        case downloaded(name: String)
     }
 
     let id = UUID()
@@ -17,31 +18,44 @@ struct LiveEvent: Equatable, Identifiable {
         switch kind {
         case .charging: "battery.100percent.bolt"
         case .unplugged(let p), .lowBattery(let p): BatteryGlyph.symbol(for: p)
-        case .headphones(let name, _): name.localizedCaseInsensitiveContains("airpods") ? "airpods" : "headphones"
+        case .headphones(let name, _, _): name.localizedCaseInsensitiveContains("airpods") ? "airpods" : "headphones"
         case .timerDone: "timer"
+        case .downloaded: "arrow.down.circle.fill"
         }
     }
 
     var tint: Color {
         switch kind {
         case .charging: .green
-        case .unplugged: .white
-        case .lowBattery: .red
-        case .headphones(_, let connected): connected ? .blue : .white.opacity(0.6)
+        case .unplugged(let p): BatteryGlyph.tint(for: p)
+        case .lowBattery(let p): BatteryGlyph.tint(for: p)
+        case .headphones(_, let connected, _): connected ? .blue : .white.opacity(0.6)
         case .timerDone: .orange
+        case .downloaded: .blue
         }
     }
 
     var trailingText: String {
         switch kind {
         case .charging(let p), .unplugged(let p), .lowBattery(let p): "\(p)%"
-        case .headphones(_, let connected): connected ? "On" : "Off"
+        case .headphones(_, let connected, let battery):
+            if let battery, connected { "\(battery)%" } else { connected ? "On" : "Off" }
         case .timerDone: "Done"
+        case .downloaded: "Done"
         }
     }
 }
 
 enum BatteryGlyph {
+    /// White when fine, yellow when getting low, red when nearly empty.
+    static func tint(for percent: Int) -> Color {
+        switch percent {
+        case ...10: .red
+        case ...25: .yellow
+        default: .white.opacity(0.85)
+        }
+    }
+
     static func symbol(for percent: Int) -> String {
         switch percent {
         case ..<13: "battery.0percent"

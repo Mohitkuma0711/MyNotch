@@ -24,6 +24,9 @@ final class TrayStore {
     private(set) var items: [TrayItem] = []
     private(set) var thumbnails: [UUID: NSImage] = [:]
     private(set) var importing = 0
+    /// Items currently being converted, and the last conversion error (cleared on the next success).
+    private(set) var converting: Set<UUID> = []
+    private(set) var conversionError: String?
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private var timer: Timer?
@@ -100,6 +103,32 @@ final class TrayStore {
     nonisolated private static func byteCount(of url: URL) -> Int64 {
         let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
         return Int64(values?.fileSize ?? 0)
+    }
+
+    // MARK: Converting
+
+    /// Converts a tray file; the results are added to the tray next to it.
+    func convert(_ item: TrayItem, to format: ConversionFormat) {
+        guard !converting.contains(item.id) else { return }
+        converting.insert(item.id)
+        conversionError = nil
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("MyNotchConvert-\(UUID().uuidString)", isDirectory: true)
+        Task {
+            defer { converting.remove(item.id) }
+            do {
+                try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+                let outputs = try await FileConverter.convert(item.url, to: format, in: scratch)
+                add(urls: outputs)
+                // add(urls:) copies in the background; clean up the scratch copy afterwards.
+                Task.detached {
+                    try? await Task.sleep(for: .seconds(30))
+                    try? FileManager.default.removeItem(at: scratch)
+                }
+            } catch {
+                conversionError = "\(item.fileName): \(error.localizedDescription)"
+                try? FileManager.default.removeItem(at: scratch)
+            }
+        }
     }
 
     // MARK: Removing

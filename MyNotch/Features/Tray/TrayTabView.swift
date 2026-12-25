@@ -52,9 +52,16 @@ struct TrayTabView: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Text(tray.items.isEmpty ? "Files stay \(retentionText)" : "\(tray.items.count) item\(tray.items.count == 1 ? "" : "s") · kept \(retentionText)")
-                .font(.system(size: 10.5))
-                .foregroundStyle(.white.opacity(0.4))
+            if let error = tray.conversionError {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.orange)
+                    .lineLimit(1)
+            } else {
+                Text(tray.items.isEmpty ? "Files stay \(retentionText)" : "\(tray.items.count) item\(tray.items.count == 1 ? "" : "s") · kept \(retentionText) · right-click to convert")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.white.opacity(0.4))
+            }
             Spacer()
             if !tray.items.isEmpty {
                 Button("AirDrop All") {
@@ -96,6 +103,14 @@ struct TrayItemTile: View {
                     }
                 }
                 .frame(width: 54, height: 54)
+                .overlay {
+                    if tray.converting.contains(item.id) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.55))
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                }
                 .padding(4)
 
                 if hovering {
@@ -129,6 +144,14 @@ struct TrayItemTile: View {
             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
             Button("AirDrop") { ShareController.shared.airDrop([item.url], from: model) }
             ShareLink("Share…", item: item.url)
+            let targets = FileConverter.targets(for: item.url)
+            if !targets.isEmpty {
+                Menu("Convert to") {
+                    ForEach(targets) { format in
+                        Button(format.title) { tray.convert(item, to: format) }
+                    }
+                }
+            }
             Divider()
             Button("Remove", role: .destructive) { tray.remove(item) }
         }

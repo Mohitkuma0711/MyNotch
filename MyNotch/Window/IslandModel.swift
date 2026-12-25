@@ -8,9 +8,12 @@ final class IslandModel {
         case closed, peek, open
     }
 
-    static let openSize = CGSize(width: 640, height: 190)
+    /// Open size comes from Settings → General → Island size (clamped so it fits the fixed window).
+    static var openSize: CGSize {
+        CGSize(width: AppSettings.shared.openWidth, height: AppSettings.shared.openHeight)
+    }
     /// Taller open island used while the camera mirror is on (square preview).
-    static let tallOpenSize = CGSize(width: 640, height: 420)
+    static var tallOpenSize: CGSize { CGSize(width: openSize.width, height: 420) }
     /// The window never resizes; it leaves room for the largest island, spring overshoot and shadow.
     static let windowSize = CGSize(width: 760, height: 480)
     static let closedShoulder: CGFloat = 6

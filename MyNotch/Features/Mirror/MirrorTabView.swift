@@ -3,6 +3,8 @@ import SwiftUI
 
 struct MirrorTabView: View {
     @Environment(MirrorService.self) private var mirror
+    /// Identifies this view so only it can stop the camera it started.
+    @State private var viewID = UUID()
 
     var body: some View {
         ZStack {
@@ -14,12 +16,13 @@ struct MirrorTabView: View {
             switch mirror.state {
             case .running, .starting:
                 CameraPreview(session: mirror.session)
+                    .background(Color.black)
                     .scaleEffect(x: -1, y: 1) // mirror image
                     .aspectRatio(1, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(alignment: .topTrailing) {
                         Button {
-                            mirror.stop()
+                            mirror.stop(owner: viewID)
                         } label: {
                             Image(systemName: "xmark")
                                 .font(.system(size: 10, weight: .bold))
@@ -40,7 +43,7 @@ struct MirrorTabView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             case .idle:
                 Button {
-                    mirror.start()
+                    mirror.start(owner: viewID)
                 } label: {
                     VStack(spacing: 6) {
                         Image(systemName: "person.crop.square")
@@ -69,22 +72,28 @@ struct MirrorTabView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: mirror.state)
-        .onDisappear { mirror.stop() }
+        .onDisappear { mirror.stop(owner: viewID) }
     }
 }
 
-/// Hosts an `AVCaptureVideoPreviewLayer`.
+/// Hosts an `AVCaptureVideoPreviewLayer` bound to the mirror's current session.
+/// Each use of the mirror gets a new session, so the layer is simply re-pointed at it.
 struct CameraPreview: NSViewRepresentable {
-    let session: AVCaptureSession
+    let session: AVCaptureSession?
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
-        let layer = AVCaptureVideoPreviewLayer(session: session)
+        let layer = AVCaptureVideoPreviewLayer()
         layer.videoGravity = .resizeAspectFill
+        layer.session = session
         view.layer = layer
         view.wantsLayer = true
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if let layer = nsView.layer as? AVCaptureVideoPreviewLayer, layer.session !== session {
+            layer.session = session
+        }
+    }
 }

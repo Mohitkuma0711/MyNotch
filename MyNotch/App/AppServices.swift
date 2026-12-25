@@ -16,6 +16,16 @@ final class AppServices {
     let focus: FocusService
     let approvals: ApprovalCenter
     let mirror = MirrorService()
+    let launcher = LauncherStore()
+    let fullscreen = FullscreenMonitor()
+    let notes = NotesStore()
+    let prompter = PrompterStore()
+    let claudeUsage = ClaudeUsageService()
+    let levels: LevelHUDService
+    let weather: WeatherService
+    let lyrics: LyricsService
+    let downloads: DownloadMonitor
+    let hotKey = HotKeyService()
     weak var coordinator: NotchCoordinator?
 
     init(settings: AppSettings) {
@@ -27,6 +37,10 @@ final class AppServices {
         clipboard = ClipboardService(settings: settings)
         focus = FocusService(settings: settings, activities: activities)
         approvals = ApprovalCenter(settings: settings)
+        levels = LevelHUDService(settings: settings)
+        weather = WeatherService(settings: settings)
+        lyrics = LyricsService(player: nowPlaying, settings: settings)
+        downloads = DownloadMonitor(activities: activities)
     }
 
     func start() {
@@ -45,8 +59,15 @@ final class AppServices {
             }
         }
         approvals.start()
+        lyrics.start()
         syncOptionalMonitors()
-        observeChanges({ [weak self] in _ = self?.settings.headphoneActivities }) { [weak self] in
+        observeChanges({ [weak self] in
+            _ = self?.settings.headphoneActivities
+            _ = self?.settings.volumeHUD
+            _ = self?.settings.brightnessHUD
+            _ = self?.settings.downloadActivities
+            _ = self?.settings.weatherEnabled
+        }) { [weak self] in
             self?.syncOptionalMonitors()
         }
     }
@@ -59,12 +80,23 @@ final class AppServices {
         headphones.stop()
         clipboard.stop()
         approvals.stop()
+        levels.stop()
+        downloads.stop()
+        weather.stop()
         mirror.stop()
+        notes.saveNow()
+        fullscreen.stop()
+        hotKey.unregister()
     }
 
     /// Start/stop services that are opt-in because they trigger permission prompts.
     private func syncOptionalMonitors() {
         if settings.headphoneActivities { headphones.start() } else { headphones.stop() }
+        // Restart so turning volume or brightness on/off individually takes effect.
+        levels.stop()
+        if settings.volumeHUD || settings.brightnessHUD { levels.start() }
+        if settings.downloadActivities { downloads.start() } else { downloads.stop() }
+        if settings.weatherEnabled { weather.start() } else { weather.stop() }
     }
 }
 
@@ -83,5 +115,13 @@ extension View {
             .environment(services.focus)
             .environment(services.approvals)
             .environment(services.mirror)
+            .environment(services.launcher)
+            .environment(services.notes)
+            .environment(services.prompter)
+            .environment(services.claudeUsage)
+            .environment(services.levels)
+            .environment(services.weather)
+            .environment(services.lyrics)
+            .environment(services.downloads)
     }
 }

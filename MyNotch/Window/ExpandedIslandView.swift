@@ -34,19 +34,24 @@ struct ExpandedIslandView: View {
         approvals.current == nil && currentTab == .mirror && (mirror.state == .running || mirror.state == .starting)
     }
 
+    /// Tabs are split across both sides of the camera so many tabs still fit;
+    /// the right side also holds the settings button.
     private var header: some View {
-        HStack(spacing: 0) {
+        let tabs = settings.visibleTabs
+        let leftCount = (tabs.count + 1 + 1) / 2
+        let left = Array(tabs.prefix(leftCount))
+        let right = Array(tabs.dropFirst(leftCount))
+        return HStack(spacing: 0) {
             HStack(spacing: 2) {
-                ForEach(settings.visibleTabs) { tab in
-                    tabButton(tab)
-                }
+                ForEach(left) { tabButton($0) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Color.clear
                 .frame(width: model.display.hasNotch ? model.notchWidth : 0)
 
-            HStack(spacing: 10) {
+            HStack(spacing: 2) {
+                ForEach(right) { tabButton($0) }
                 Button {
                     SettingsWindowController.shared.show()
                 } label: {
@@ -71,7 +76,7 @@ struct ExpandedIslandView: View {
             Image(systemName: tab.symbol)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(selected ? .black : .white.opacity(0.65))
-                .frame(width: 30, height: 22)
+                .frame(width: 28, height: 22)
                 .background {
                     if selected {
                         Capsule()
@@ -101,6 +106,14 @@ struct ExpandedIslandView: View {
             TrayTabView(model: model)
         case .calendar:
             CalendarTabView()
+        case .launcher:
+            LauncherTabView(model: model)
+        case .notes:
+            NotesTabView()
+        case .prompter:
+            PrompterTabView(model: model)
+        case .claude:
+            ClaudeUsageTabView()
         case .clipboard:
             ClipboardTabView()
         case .focus:

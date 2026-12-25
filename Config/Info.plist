@@ -36,6 +36,10 @@
 	<string>MyNotch shows your upcoming events and meeting “Join” buttons in the notch.</string>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>MyNotch talks to Music and Spotify to show what’s playing and control playback.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>MyNotch shows the local weather in the notch. Your location is rounded to about 1 km before the forecast is requested.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MyNotch shows the local weather in the notch. Your location is rounded to about 1 km before the forecast is requested.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MyNotch shows your camera as a mirror in the notch, only while you have it open.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

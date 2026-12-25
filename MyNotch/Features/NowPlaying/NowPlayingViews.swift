@@ -81,9 +81,13 @@ struct NowPlayingCard: View {
                         Text(player.hasTrack ? player.title : "Nothing playing")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.white)
-                        Text(player.hasTrack ? player.artist : "Play something in Music, Spotify or your browser")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.55))
+                        if player.hasTrack {
+                            LyricLine(fallback: player.artist)
+                        } else {
+                            Text("Play something in Music, Spotify or your browser")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.white.opacity(0.55))
+                        }
                     }
                     .lineLimit(1)
                     Spacer(minLength: 6)

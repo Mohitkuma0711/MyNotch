@@ -1,71 +1,123 @@
 import AppKit
 import SwiftUI
 
-/// A simple countdown (quick timers). Shown in the closed island while running.
+/// Quick countdown timers. Several can run at once; the soonest shows in the closed island.
+/// When one ends, an alarm repeats until you press Stop (or Repeat to run it again).
 @MainActor
 @Observable
 final class TimerService {
-    private(set) var title = "Timer"
-    private(set) var total: TimeInterval = 0
-    private(set) var endDate: Date?
-    private(set) var pausedRemaining: TimeInterval?
+    struct Countdown: Identifiable, Equatable {
+        let id = UUID()
+        var title: String
+        var total: TimeInterval
+        var endDate: Date?
+        var pausedRemaining: TimeInterval?
+
+        func remaining(at date: Date) -> TimeInterval {
+            if let pausedRemaining { return pausedRemaining }
+            guard let endDate else { return 0 }
+            return max(0, endDate.timeIntervalSince(date))
+        }
+    }
+
+    private(set) var timers: [Countdown] = []
+    /// The timer that just ended and is ringing, waiting for Stop or Repeat.
+    private(set) var ringing: Countdown?
 
     @ObservationIgnored private let activities: ActivityCenter
     @ObservationIgnored private var tick: Timer?
+    @ObservationIgnored private var alarm: Task<Void, Never>?
 
     init(activities: ActivityCenter) {
         self.activities = activities
     }
 
-    var isActive: Bool { endDate != nil || pausedRemaining != nil }
-    var isPaused: Bool { pausedRemaining != nil }
+    var isActive: Bool { !timers.isEmpty }
+    var isRinging: Bool { ringing != nil }
+
+    /// The timer that ends first (running ones before paused ones).
+    var soonest: Countdown? {
+        timers.min { a, b in
+            switch (a.endDate, b.endDate) {
+            case let (x?, y?): x < y
+            case (_?, nil): true
+            case (nil, _?): false
+            case (nil, nil): a.remaining(at: .now) < b.remaining(at: .now)
+            }
+        }
+    }
 
     func remaining(at date: Date = Date()) -> TimeInterval {
-        if let pausedRemaining { return pausedRemaining }
-        guard let endDate else { return 0 }
-        return max(0, endDate.timeIntervalSince(date))
+        soonest?.remaining(at: date) ?? 0
     }
 
-    func start(minutes: Double, title: String = "Timer") {
-        self.title = title
-        total = minutes * 60
-        pausedRemaining = nil
-        endDate = Date().addingTimeInterval(total)
+    func start(minutes: Double, title: String? = nil) {
+        let total = minutes * 60
+        let label = title ?? (minutes < 1 ? "\(Int(total))s timer" : "\(Int(minutes))m timer")
+        timers.append(Countdown(title: label, total: total, endDate: Date().addingTimeInterval(total)))
         schedule()
     }
 
-    func pause() {
-        guard let endDate else { return }
-        pausedRemaining = max(0, endDate.timeIntervalSinceNow)
-        self.endDate = nil
-        tick?.invalidate()
+    func togglePause(_ id: UUID) {
+        guard let index = timers.firstIndex(where: { $0.id == id }) else { return }
+        if let paused = timers[index].pausedRemaining {
+            timers[index].endDate = Date().addingTimeInterval(paused)
+            timers[index].pausedRemaining = nil
+        } else if let end = timers[index].endDate {
+            timers[index].pausedRemaining = max(0, end.timeIntervalSinceNow)
+            timers[index].endDate = nil
+        }
     }
 
-    func resume() {
-        guard let pausedRemaining else { return }
-        endDate = Date().addingTimeInterval(pausedRemaining)
-        self.pausedRemaining = nil
-        schedule()
+    func cancel(_ id: UUID) {
+        timers.removeAll { $0.id == id }
+        if timers.isEmpty { tick?.invalidate() }
     }
 
-    func cancel() {
-        endDate = nil
-        pausedRemaining = nil
-        tick?.invalidate()
+    /// Stop the ringing alarm.
+    func stopAlarm() {
+        alarm?.cancel()
+        alarm = nil
+        ringing = nil
+    }
+
+    /// Stop the alarm and run the same timer again.
+    func repeatLast() {
+        guard let last = ringing else { return }
+        stopAlarm()
+        start(minutes: last.total / 60, title: last.title)
     }
 
     private func schedule() {
-        tick?.invalidate()
+        guard tick == nil || tick?.isValid == false else { return }
         tick = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
     }
 
     private func check() {
-        guard let endDate, endDate <= Date() else { return }
-        cancel()
-        NSSound(named: NSSound.Name("Glass"))?.play()
-        activities.post(.timerDone(title: title), duration: 5)
+        let now = Date()
+        let finished = timers.filter { $0.endDate.map { $0 <= now } ?? false }
+        guard !finished.isEmpty else { return }
+        timers.removeAll { t in finished.contains { $0.id == t.id } }
+        if timers.isEmpty { tick?.invalidate() }
+        guard let done = finished.last else { return }
+        activities.post(.timerDone(title: done.title), duration: 4)
+        ring(done)
+    }
+
+    private func ring(_ countdown: Countdown) {
+        ringing = countdown
+        alarm?.cancel()
+        alarm = Task { [weak self] in
+            // Chime every 2 s for up to a minute, or until Stop / Repeat.
+            for _ in 0..<30 {
+                guard !Task.isCancelled else { return }
+                NSSound(named: NSSound.Name("Glass"))?.play()
+                try? await Task.sleep(for: .seconds(2))
+            }
+            self?.ringing = nil
+        }
     }
 }
 
@@ -103,30 +155,55 @@ struct CountdownWings {
     }
 }
 
-/// Quick timer row for the Home sidebar.
+/// Quick timers for the Home sidebar: presets that can stack, the soonest running timer,
+/// and Stop / Repeat while an alarm rings.
 struct QuickTimerRow: View {
     @Environment(TimerService.self) private var timer
 
     var body: some View {
-        if timer.isActive {
-            HStack(spacing: 6) {
-                Image(systemName: "timer").foregroundStyle(.orange)
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(CountdownFormat.string(timer.remaining(at: context.date)))
-                        .font(.system(size: 13, weight: .semibold).monospacedDigit())
+        VStack(alignment: .leading, spacing: 4) {
+            if let ringing = timer.ringing {
+                HStack(spacing: 5) {
+                    Image(systemName: "alarm.waves.left.and.right.fill")
+                        .foregroundStyle(.orange)
+                        .symbolEffect(.pulse, options: .repeating)
+                    Text(ringing.title)
                         .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                    Button("Repeat") { timer.repeatLast() }
+                        .buttonStyle(CapsuleButtonStyle(tint: .white.opacity(0.85)))
+                    Button("Stop") { timer.stopAlarm() }
+                        .buttonStyle(CapsuleButtonStyle(tint: .orange))
                 }
-                Spacer(minLength: 0)
-                iconButton(timer.isPaused ? "play.fill" : "pause.fill") {
-                    timer.isPaused ? timer.resume() : timer.pause()
+                .font(.system(size: 10.5, weight: .semibold))
+            } else if let soonest = timer.soonest {
+                HStack(spacing: 6) {
+                    Image(systemName: "timer").foregroundStyle(.orange)
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(CountdownFormat.string(soonest.remaining(at: context.date)))
+                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(.white)
+                    }
+                    if timer.timers.count > 1 {
+                        Text("+\(timer.timers.count - 1)")
+                            .font(.system(size: 9.5, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.6))
+                            .padding(.horizontal, 4)
+                            .background(Capsule().fill(.white.opacity(0.12)))
+                            .help(timer.timers.map(\.title).joined(separator: ", "))
+                    }
+                    Spacer(minLength: 0)
+                    iconButton(soonest.pausedRemaining != nil ? "play.fill" : "pause.fill") {
+                        timer.togglePause(soonest.id)
+                    }
+                    iconButton("xmark") { timer.cancel(soonest.id) }
                 }
-                iconButton("xmark") { timer.cancel() }
+                .font(.system(size: 11, weight: .semibold))
             }
-            .font(.system(size: 11, weight: .semibold))
-        } else {
             HStack(spacing: 4) {
-                Image(systemName: "timer")
-                    .font(.system(size: 11, weight: .semibold))
+                Image(systemName: timer.isActive ? "plus" : "timer")
+                    .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.5))
                 ForEach([1, 5, 10, 30], id: \.self) { minutes in
                     Button("\(minutes)m") { timer.start(minutes: Double(minutes)) }
@@ -156,7 +233,7 @@ struct BatteryRow: View {
         if power.hasBattery {
             HStack(spacing: 5) {
                 Image(systemName: power.isPluggedIn ? "battery.100percent.bolt" : BatteryGlyph.symbol(for: power.percent))
-                    .foregroundStyle(power.isPluggedIn ? .green : (power.percent <= 20 ? .red : .white.opacity(0.8)))
+                    .foregroundStyle(power.isPluggedIn ? .green : BatteryGlyph.tint(for: power.percent))
                 Text("\(power.percent)%")
                     .monospacedDigit()
                     .foregroundStyle(.white.opacity(0.8))

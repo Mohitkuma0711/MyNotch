@@ -56,12 +56,36 @@ private struct GeneralSettings: View {
                 }
                 .pickerStyle(.segmented)
                 Toggle("Haptic feedback", isOn: $settings.hapticsEnabled)
+                Toggle("Hide when an app is full screen", isOn: $settings.hideInFullscreen)
+                Picker("Open/close shortcut", selection: $settings.hotKey) {
+                    ForEach(HotKeyPreset.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            Section {
+                LabeledContent("Width") {
+                    HStack {
+                        Slider(value: $settings.openWidth, in: 560...720, step: 10)
+                        Text("\(Int(settings.openWidth)) pt").monospacedDigit().frame(width: 48, alignment: .trailing)
+                    }
+                }
+                LabeledContent("Height") {
+                    HStack {
+                        Slider(value: $settings.openHeight, in: 170...260, step: 5)
+                        Text("\(Int(settings.openHeight)) pt").monospacedDigit().frame(width: 48, alignment: .trailing)
+                    }
+                }
+                Button("Reset Size") {
+                    settings.openWidth = 640
+                    settings.openHeight = 190
+                }
+            } header: {
+                Text("Open island size")
             }
             Section("Hover") {
                 Toggle("Open on hover", isOn: $settings.openOnHover)
                 LabeledContent("Open after") {
                     HStack {
-                        Slider(value: $settings.hoverDelay, in: 0...1, step: 0.05)
+                        Slider(value: $settings.hoverDelay, in: 0.05...1, step: 0.05)
                         Text("\(settings.hoverDelay, format: .number.precision(.fractionLength(2))) s")
                             .monospacedDigit().frame(width: 48, alignment: .trailing)
                     }
@@ -69,11 +93,19 @@ private struct GeneralSettings: View {
                 .disabled(!settings.openOnHover)
                 LabeledContent("Close after leaving") {
                     HStack {
-                        Slider(value: $settings.closeDelay, in: 0...2, step: 0.05)
+                        Slider(value: $settings.closeDelay, in: 0.15...2, step: 0.05)
                         Text("\(settings.closeDelay, format: .number.precision(.fractionLength(2))) s")
                             .monospacedDigit().frame(width: 48, alignment: .trailing)
                     }
                 }
+            }
+            Section {
+                Toggle("Trackpad swipe gestures", isOn: $settings.swipeGestures)
+                Toggle("Shake a dragged file to open the tray", isOn: $settings.shakeToOpen)
+            } header: {
+                Text("Gestures")
+            } footer: {
+                Text("Two-finger swipe down on the notch to open it, up on the open island's top bar to close it. Swipe left or right on the closed notch to skip to the next or previous track. While dragging files, shake the pointer left and right to pop the tray open.")
             }
         }
         .formStyle(.grouped)
@@ -89,18 +121,26 @@ private struct TabsSettings: View {
     var body: some View {
         Form {
             Section {
-                ForEach(IslandTab.allCases) { tab in
-                    Toggle(isOn: Binding(
-                        get: { settings.enabledTabs.contains(tab) },
-                        set: { settings.setTab(tab, enabled: $0) }
-                    )) {
-                        Label(tab.title, systemImage: tab.symbol)
+                ForEach(settings.tabOrder) { tab in
+                    HStack {
+                        Toggle(isOn: Binding(
+                            get: { settings.enabledTabs.contains(tab) },
+                            set: { settings.setTab(tab, enabled: $0) }
+                        )) {
+                            Label(tab.title, systemImage: tab.symbol)
+                        }
+                        Button { settings.moveTab(tab, by: -1) } label: { Image(systemName: "chevron.up") }
+                            .disabled(settings.tabOrder.first == tab)
+                        Button { settings.moveTab(tab, by: 1) } label: { Image(systemName: "chevron.down") }
+                            .disabled(settings.tabOrder.last == tab)
                     }
+                    .buttonStyle(.borderless)
                 }
+                Button("Reset Order") { settings.resetTabOrder() }
             } header: {
                 Text("Tabs in the open island")
             } footer: {
-                Text("At least one tab always stays on.")
+                Text("Use the arrows to reorder. Tabs fill the left side of the camera first, then the right. At least one tab always stays on.")
             }
         }
         .formStyle(.grouped)
@@ -113,12 +153,14 @@ private struct FeatureSettings: View {
     @Environment(AppSettings.self) private var settings
     @Environment(NowPlayingService.self) private var player
     @Environment(CalendarService.self) private var calendar
+    @Environment(WeatherService.self) private var weather
 
     var body: some View {
         @Bindable var settings = settings
         Form {
             Section("Now Playing") {
                 Toggle("Show artwork and meter while closed", isOn: $settings.showMusicWhenClosed)
+                Toggle("Synced lyrics on Home", isOn: $settings.lyricsEnabled)
                 LabeledContent("Source", value: player.backend.rawValue)
             }
             Section("File Tray") {
@@ -145,9 +187,28 @@ private struct FeatureSettings: View {
             Section("Live Activities") {
                 Toggle("Charging and low-battery alerts", isOn: $settings.batteryActivities)
                 Toggle("AirPods / headphones connect alerts", isOn: $settings.headphoneActivities)
-                Text("Headphone alerts ask for Bluetooth permission the first time.")
+                Toggle("Volume changes", isOn: $settings.volumeHUD)
+                Toggle("Brightness changes", isOn: $settings.brightnessHUD)
+                Toggle("Browser download progress", isOn: $settings.downloadActivities)
+                Text("Headphone alerts ask for Bluetooth permission the first time and show AirPods battery when macOS reports it. Download progress asks for access to your Downloads folder. macOS still shows its own volume and brightness pop-up too.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Section("Weather") {
+                Toggle("Show weather on Home", isOn: $settings.weatherEnabled)
+                TextField("City", text: $settings.weatherCity, prompt: Text("Leave empty to use your location"))
+                    .onSubmit { weather.refresh() }
+                Picker("Units", selection: $settings.temperatureUnit) {
+                    ForEach(TemperatureUnit.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                HStack {
+                    Text("Forecasts from Open-Meteo. Your location is rounded to about 1 km.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Refresh") { weather.refresh() }
+                }
+            }
+            .onChange(of: settings.temperatureUnit) { weather.refresh() }
             Section("Clipboard") {
                 Toggle("Keep clipboard history (last \(ClipboardService.limit))", isOn: $settings.clipboardEnabled)
                 Text("Items marked concealed by password managers are never stored. History is saved in Application Support.")
